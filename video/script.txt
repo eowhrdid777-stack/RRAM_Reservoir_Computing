@@ -1,0 +1,37 @@
+안녕하세요. RRAM 기반 Reservoir Computing(RC)을 이용한 Free Spoken Digit Dataset(FSDD) 음성 숫자 인식 시스템에 대해 발표하게 된 김정우입니다.
+
+강의에서 배운 음성 데이터 처리와 머신러닝 기법을 실제 프로그램에 응용해 보고자 했습니다. 특히 기존의 RNN을 사용하는 대신, 관심 분야인 RRAM의 비선형성과 단기 기억 특성을 활용한 Reservoir Computing으로 음성 숫자를 분류하는 프로그램을 구현해 보았습니다.
+FSDD 숫자 음성을 RRAM의 시간적 컨덕턴스 응답으로 변환해 분류하고 소자별 편차와 잡음에 대한 모델 평가까지 분석하는 것을 목표로 삼았습니다.
+
+프로그램은 WAV 데이터 입력, Mel 특징 추출 및 펄스 변환, RRAM 컨덕턴스 응답 계산, Readout 학습, 성능 평가의 다섯 단계로 구성했습니다. 각 기능을 별도의 Python 파일로 구현하고 main파일에서 통합 실행하도록 했습니다. 선택 기능인 D2D Variation과 AWGN에 대한 성능 평가 기능도 각각의 파일로 구현했습니다.
+
+이제 구현 과정에서 강의 내용을 응용한 부분에 대해 말씀드리겠습니다.
+
+1-2강의 WAV 실습을 응용해 44바이트 PCM 헤더를 직접 읽었습니다. 강의에서는 WAV 정보를 확인하고 샘플 개수를 세었는데, 프로젝트에서는 struct를 사용해 샘플링 주파수와 16비트 모노 형식을 검사한 다음 진폭을 정규화했습니다. 
+
+8강의 CNN 실습의 PyTorch 학습 루프를 Readout에 재사용했습니다. 사용한 함수의 순서는 같습니다. 다만 CNN 이미지 특징 대신 RRAM State를 입력하고, 은닉 뉴런 128개의 MLP를 사용합니다. 
+
+5강의 Random Processing의 정규분포 난수 생성은 소자별 G_MIN과 G_MAX의 Device to device variation에 적용했습니다. 
+
+6강의 QPSK의 AWGN 실습은 PCM 음성에 목표 SNR의 잡음을 더하는 방식으로 확장했습니다. D2D는 조건마다 Readout을 재학습하고, AWGN은 noise가 없는 상태인 Clean으로 학습한 Readout을 고정하여 평가한다는 차이가 있습니다.
+
+이렇게 구현한 초기 모델의 test accuracy는 74.00%였습니다. 모델을 optimization하기 위해 Threshold, RRAM 시정수, Readout 구조, Weight Decay등의 parameter를 순차적으로 조정하며 가장 낮은 validation loss를 갖는 model을 선정하였습니다. 모델 optimization과 관련된 상세한 내용은 보고서에 기재하였습니다. 최종 model의 parameter와 구조는 다음과 같으며 test accuracy 93.67%를 달성했습니다.
+
+이제 실제 프로그램 실행을 통해 Validation 평가 과정을 보여드리겠습니다.
+
+전체 학습 과정은 300 Epoch로 시간이 오래 걸리기 때문에, 미리 학습한 모델을 불러와 Validation 평가만 진행하겠습니다. 프로그램을 실행하면 저장된 Readout 가중치를 불러오고, Validation 데이터 300개를 RRAM Reservoir State로 변환한 뒤 분류 결과를 계산합니다. 이후 전체 Validation Accuracy와 Loss, 숫자별 정확도를 출력하고, Confusion Matrix를 PNG 파일로 저장합니다. 생성된 Confusion Matrix에서 대각선은 올바르게 분류된 데이터의 개수를, 대각선 이외의 영역은 오분류된 데이터의 개수를 나타냅니다.
+
+이제 선택 기능별 실행 결과에 대해 말씀 드리겠습니다.
+
+우선 소자별 편차인 d2d variation은 0, 5, 10, 20퍼센트를 세 개 시드로 반복했습니다. 조건별 재학습 결과 평균 Validation Accuracy는 0퍼센트에서 92.22%, 20퍼센트에서 92.00%로 0.22퍼센트포인트 감소했습니다. 따라서 이 모델에서는 소자별 편차가 시스템 성능에 크게 영향을 미치지 않는다고 판단할 수 있습니다.
+
+AWGN은 noise를 적용하지 않은 Clean 모델을 기준으로 학습한 상태에서 입력 음성에 추가했습니다. 정확도는 Clean은 94%, 20데시벨에서는 92.89%였지만, 10데시벨에서는 55.89%, 0데시벨에서는 10%로 크게 감소했습니다. 
+
+프로젝트의 성공 기준과 최종 결과를 비교하겠습니다.
+계획서에서는 Test Accuracy 85% 이상, d2d variation 20%조건에서 평균 accuracy 감소 10%p이내, 그리고 SNR 20dB 환경에서 accuracy 감소 5%p이내를 목표로 설정했습니다.
+최종 평가 결과 Test Accuracy는 93.67%, d2d variation accuracy감소는 0.22%p, SNR 20dB에서의 accuracy 감소는 1.11%p로, 설정한 세 가지 성공 기준을 모두 달성했습니다.
+
+이번 프로젝트에서는 RRAM 기반 Reservoir Computing을 이용한 음성 숫자 인식 프로그램을 구현하고, 여러 파라미터가 분류 성능에 미치는 영향을 분석했습니다.
+실험 결과, 음성 전처리와 Readout 구조의 최적화가 정확도 개선에 중요한 역할을 한다는 것을 확인했습니다. 또한 소자별 편차는 Readout 재학습을 통해 영향을 줄일 수 있었지만, 강한 입력 잡음에 대해서는 성능이 크게 저하되어 추가적인 개선이 필요함을 확인했습니다.
+
+이상으로 발표를 마치겠습니다. 감사합니다.

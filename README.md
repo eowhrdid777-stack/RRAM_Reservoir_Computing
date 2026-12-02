@@ -19,7 +19,6 @@ FSDD 음성 데이터를 Mel Spectrogram과 이진 펄스로 변환한 뒤, RRAM
 - 언어: Python 3.14.3
 - 개발 도구: Visual Studio Code, Git/GitHub
 - 주요 라이브러리: NumPy, PyTorch, Matplotlib
-- 상세 라이브러리 버전: requirements.txt 참조
 - Dataset: [Free Spoken Digit Dataset (FSDD)](https://github.com/Jakobovski/free-spoken-digit-dataset)
 
 ## 3. 프로그램 구성
@@ -67,7 +66,7 @@ D2D Variation 0%, 5%, 10%, 20% 조건을 비교하며, 각 조건에서 편차�
 
 ### S2. AWGN 잡음 실험
 
-python src/S2_noise_variation.py
+python src/noise_variation.py
 Clean 음성으로 학습한 Readout을 고정하고, SNR 30, 20, 10, 5, 0 dB 조건에서 Validation Accuracy와 이진 펄스 변화율을 측정한다.
 
 ## 5. 실험 결과
