@@ -23,7 +23,7 @@ from readout import Readout, prepare_data, train_readout, calculate_accuracy # F
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent # src 폴더 상위의 프로젝트 경로
 DATA_DIR = PROJECT_DIR / "data" / "recordings"
-RESULT_DIR = PROJECT_DIR / "results" / "d2d"
+RESULT_DIR = PROJECT_DIR / "results" / "S1_d2d_variation"
 NUM_DEVICES = 576 # Reservoir State 벡터 차원
 
 

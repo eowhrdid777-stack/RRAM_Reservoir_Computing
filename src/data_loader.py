@@ -1,6 +1,6 @@
 # data_loader.py 주요 기능
 
-# 1. load_wav(): WAV 헤더를 직접 읽어 파일 형식을 확인하고, 16-bit PCM 음성 데이터를 NumPy 배열로 변환 및 정규화
+# 1. load_wav(): WAV 헤더를 직접 읽어 파일 형식을 확인하고, 16-bit PCM(Pulse Code Modulation) 음성 데이터를 NumPy 배열로 변환 및 정규화
 # 2. load_dataset(): FSDD 파일명에서 정답 라벨, 화자, 녹음 번호 추출
 # 3. split_dataset(): 녹음 번호를 기준으로 Train(2400), Validation(300), Test(300) 데이터 분할
 # 4. 실행 및 검증: 전체 데이터 개수와 예시 WAV 파일의 정보를 출력
@@ -9,13 +9,10 @@
 
 from pathlib import Path # 파일이나 폴더의 경로를 편리하게 다루기 위한 라이브러리
 import struct # 바이트 단위로 저장된 WAV 헤더를 자료형에 맞게 읽기 위한 라이브러리
-
 import numpy as np # 음성 신호를 다루기 위한 라이브러리, 배열 전체를 한 번에 정규화할 수 있음
-
 
 SAMPLE_RATE = 8000 # FSDD는 8kHz 샘플링 주파수로 녹음됨
 HEADER_SIZE = 44 # WAV 헤더의 크기(바이트 단위)
-
 
 def load_wav(file_path): # WAV 파일을 읽어 샘플링 주파수와 음성 신호를 반환
     with open(file_path, "rb") as file: # rb: read binary

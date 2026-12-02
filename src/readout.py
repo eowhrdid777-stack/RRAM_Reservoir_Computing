@@ -1,11 +1,12 @@
 # readout.py 주요 기능
-# 1. prepare_data(): WAV 음성을 256차원 Reservoir State로 변환하고 숫자 라벨과 묶음
-# 2. Readout(): 256차원 입력을 10개 숫자 클래스의 점수로 변환하는 선형 계층
+
+# 1. prepare_data(): WAV 음성을 576차원 Reservoir State로 변환하고 숫자 라벨과 묶음
+# 2. Readout(): 은닉층 1개를 가지는 MLP로 Reservoir State를 숫자 0~9로 분류
 # 3. calculate_accuracy(): 모델이 예측한 숫자와 실제 정답을 비교하여 정확도 계산
 # 4. train_readout(): Train 데이터로 Readout 가중치를 학습하고 Validation으로 검증
-# 5. predict_digit(): 학습된 Readout으로 음성 하나의 숫자 예측
-# 6. 실행 및 검증: 학습 로그 및 Loss/Accuracy 그래프 출력, 최적 모델 저장
+# 5. 실행 및 검증: 학습 로그 및 Loss/Accuracy 그래프 출력, 최적 모델 저장
 # Reservoir의 가중치는 학습하지 않고 Readout의 가중치와 편향만 학습함
+
 # Test 데이터는 학습과 모델 선택에 사용하지 않으며, F5에서 최종 평가 예정
 
 from pathlib import Path # 데이터 및 학습 모델 파일의 경로 처리
@@ -49,13 +50,13 @@ def prepare_data(dataset, device_windows=None): # WAV 데이터를 Reservoir Sta
     if not states:
         raise ValueError("처리할 음성 데이터가 없습니다.")
 
-    # 한 행에 음성 하나의 256차원 특징을 저장
+    # 한 행에 음성 하나의 576차원 특징을 저장
     x = torch.tensor(np.array(states), dtype=torch.float32)
     y = torch.tensor(labels, dtype=torch.long) # CrossEntropyLoss의 정답 라벨은 정수형
     return x, y
 
 
-class Readout(nn.Module): # 은닉층 1개를 사용하는 MLP 분류기
+class Readout(nn.Module): # 은닉층 1개를 사용하는 MLP
     def __init__(self):
         super().__init__()
         self.fc1 = nn.Linear(INPUT_SIZE, HIDDEN_SIZE) # 576 → 128
@@ -91,7 +92,7 @@ def train_readout(model, train_x, train_y, val_x, val_y,
     model.parameters(),
     lr=learning_rate,
     weight_decay=WEIGHT_DECAY
-    )
+    ) # Adam Optimizer로 가중치 업데이트, weight_decay로 과적합 완화
     history = {"train_loss": [], "train_accuracy": [], "val_loss": [], "val_accuracy": []}
     best_val_loss = float("inf")
     best_weights = None
@@ -101,6 +102,7 @@ def train_readout(model, train_x, train_y, val_x, val_y,
         model.train() # Readout의 가중치를 업데이트하는 학습 모드
         indices = torch.randperm(len(train_x)) # 매 Epoch마다 Train 데이터 순서를 섞음
 
+        # Batch 단위로 학습
         for start in range(0, len(train_x), batch_size):
             batch_indices = indices[start:start + batch_size]
             batch_x = train_x[batch_indices]
@@ -140,20 +142,6 @@ def train_readout(model, train_x, train_y, val_x, val_y,
     model.load_state_dict(best_weights) # 최종 Epoch가 아닌 Validation Loss가 가장 낮은 모델 복원
     print(f"최적 Epoch: {best_epoch}, Validation Loss: {best_val_loss:.4f}")
     return model, history
-
-
-def predict_digit(model, state): # 256차원 Reservoir State 하나를 숫자 0~9로 분류
-    state = np.asarray(state, dtype=np.float32)
-    if state.shape != (INPUT_SIZE,):
-        raise ValueError(f"입력은 ({INPUT_SIZE},) 크기의 Reservoir State여야 합니다.")
-
-    model.eval()
-    with torch.no_grad():
-        x = torch.tensor(state).unsqueeze(0) # (256,) -> (1, 256)
-        scores = model(x)
-        digit = torch.argmax(scores, dim=1).item()
-    return int(digit)
-
 
 # 테스트 코드: FSDD Train/Validation으로 학습하고 학습 곡선과 저장 모델 확인
 if __name__ == "__main__":

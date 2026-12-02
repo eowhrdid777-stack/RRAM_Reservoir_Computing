@@ -1,4 +1,4 @@
-# S2_noise_variation.py 주요 기능
+# noise_variation.py 주요 기능
 
 # 1. Clean WAV 음성으로 최종 RRAM Reservoir + MLP-128 Readout 학습
 # 2. 학습된 Readout 가중치를 고정하고 Validation WAV에 AWGN 잡음 추가
@@ -8,7 +8,6 @@
 # 6. 4비트 펄스 패턴 16개의 컨덕턴스 응답을 미리 계산하여 재사용
 # 7. 정확도와 이진 펄스 변화율을 CSV 및 그래프로 저장 (Test 데이터는 사용하지 않음)
 
-# 실행: 프로젝트 최상위 폴더에서 python src/S2_noise_variation.py
 from pathlib import Path  # 현재 파일을 기준으로 데이터 및 결과 저장 경로 설정
 import csv  # 실험 결과를 CSV 파일로 저장
 

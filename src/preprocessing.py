@@ -24,12 +24,12 @@ from data_loader import load_dataset, load_wav # data_loader에 작성한 WAV �
 
 
 SAMPLE_RATE = 8000 # FSDD의 샘플링 주파수(Hz), 상수로 고정
-FFT_SIZE = 256 # 한 번의 FFT에서 분석하는 샘플 개수
+FFT_SIZE = 256 # 한 번의 FFT에서 분석하는 샘플 개수, 32ms 구간(256/8000 = 0.032초) 동안의 주파수 성분을 분석
 HOP_LENGTH = 128 # FFT 시간 구간의 이동 간격(샘플), FFT_SIZE/2로 설정하여 50% 오버랩
 N_MELS = 48 # Mel 주파수 채널 수, 129개의 주파수 성분을 48개의 Mel 채널로 변환
 N_FRAMES = 48 # 음성마다 사용할 시간 구간 수, wav 파일 길이가 다르므로 48개의 시간 구간으로 보간하여 동일한 크기로 변환
 BITS_PER_PULSE = 4 # 하나의 RRAM 입력 시퀀스를 구성하는 비트 수
-THRESHOLD = 0.20 # 정규화된 Mel 특징을 0과 1로 나누는 기준값
+THRESHOLD = 0.05 # 정규화된 Mel 특징을 0과 1로 나누는 기준값
 # T = FFT_SIZE / SAMPLE_RATE = 0.032초, H = HOP_LENGTH / SAMPLE_RATE = 0.016초, N_FRAMES * H = 0.512초
 
 def normalize_signal(signal): # 음성의 최대 절댓값을 기준으로 진폭을 정규화
@@ -112,6 +112,7 @@ def extract_features(signal, sample_rate, n_mels=N_MELS, n_frames=N_FRAMES): # �
     new_time = np.linspace(0, 1, n_frames)
     features = np.zeros((n_mels, n_frames), dtype=np.float32)
     for i in range(n_mels):
+        # 1차 선형 보간으로 시간 구간 수를 맞춤(wav 파일의 길이가 다를 수 있음)
         features[i] = np.interp(new_time, old_time, log_mel[i])
 
     return features
@@ -153,7 +154,6 @@ if __name__ == "__main__":
     print("Mel 특징 크기:", features.shape)
     print("펄스 배열 크기:", pulses.shape)
     print("활성 펄스 비율: {:.2f}%".format(100 * np.mean(pulses)))
-    print("첫 8개 펄스:\n", pulses[:8])
 
     # 음성 신호, 로그 Mel 특징, 이진화된 펄스를 순서대로 표시
     time_axis = np.arange(len(signal)) / sample_rate

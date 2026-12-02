@@ -1,9 +1,11 @@
 # rram_model.py 주요 기능
+
 # 1. update_conductance(): 입력 비트에 따른 컨덕턴스의 시간 감쇠 및 비선형 증가 계산
 # 2. process_sequence(): 4비트 펄스를 순서대로 입력하고 최종 컨덕턴스와 변화 과정 반환
-# 3. generate_reservoir_states(): 256개 펄스 시퀀스를 256차원 Reservoir State로 변환
+# 3. generate_reservoir_states(): 576개 펄스 시퀀스를 576차원 Reservoir State로 변환
 # 4. create_device_windows(): 소자별 G_MIN/G_MAX를 한 번 생성해 고정
 # 5. 실행 및 검증: 대표 4비트 패턴 4개의 컨덕턴스 변화와 최종 출력 크기 확인
+
 # 논문 참고: RRAM의 컨덕턴스 업데이트는 현재 상태에 따라 비선형적으로 달라질 수 있음
 # 아래 식은 논문의 식을 그대로 사용한 것이 아니라, 비선형 증가와 단기 기억을 가정한 간소화 모델임
 # 실제 소자의 측정값이나 RESET 동작, 물리적 시간 단위는 반영하지 않음
@@ -60,7 +62,7 @@ def update_conductance(conductance, bit, tau=TAU, delta_t=DELTA_T,
     decayed = u * np.exp(-delta_t / tau) # 단기 기억: 0 방향으로 감쇠
 
     if bit == 1:
-        decayed = decayed + alpha * (1.0 - decayed) ** nonlinearity
+        decayed = decayed + alpha * (1.0 - decayed) ** nonlinearity # potentiation: 1 방향으로 비선형 증가
 
     return float(g_min + window * np.clip(decayed, 0.0, 1.0))
 
@@ -78,7 +80,7 @@ def process_sequence(sequence, g_min=G_MIN, g_max=G_MAX): # 4비트 입력 및 �
     return conductance, np.array(history, dtype=np.float32)
 
 
-def generate_reservoir_states(pulses, device_windows=None): # 256개 소자별 최종 상태 추출
+def generate_reservoir_states(pulses, device_windows=None): # 576개 소자별 최종 상태 추출
     pulses = np.asarray(pulses)
     if pulses.ndim != 2 or pulses.shape[1] != BITS_PER_PULSE:
         raise ValueError(f"펄스 배열은 (시퀀스 수, {BITS_PER_PULSE}) 형태여야 합니다.")
@@ -102,7 +104,7 @@ def generate_reservoir_states(pulses, device_windows=None): # 256개 소자별 �
     return states
 
 
-# 테스트 코드: 0000부터 1111까지 16개 패턴의 응답을 시각화하고 256차원 출력 검증
+# 테스트 코드: 0000부터 1111까지 16개 패턴의 응답을 시각화하고 576차원 출력 검증
 if __name__ == "__main__":
     # 4비트로 만들 수 있는 모든 입력 패턴 생성 (0000~1111)
     all_patterns = [[int(bit) for bit in f"{number:04b}"] for number in range(16)]
@@ -140,8 +142,8 @@ if __name__ == "__main__":
     axes[1].tick_params(axis="x", labelrotation=60)
     axes[1].grid(axis="y", alpha=0.3)
 
-    # 기존과 동일하게 256개 펄스를 입력해 Reservoir State 크기 검증
-    test_pulses = np.tile(np.array(all_patterns), (16, 1))
+    # 기존과 동일하게 576개 펄스를 입력해 Reservoir State 크기 검증
+    test_pulses = np.tile(np.array(all_patterns), (36, 1))
     states = generate_reservoir_states(test_pulses)
     print("입력 펄스 배열 크기:", test_pulses.shape)
     print("Reservoir State 크기:", states.shape)
